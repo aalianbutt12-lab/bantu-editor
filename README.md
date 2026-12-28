@@ -1,7 +1,10 @@
-# Bantu Editor
+# Bantu Editor — AI Video Editor for Shorts, Reels & Automated Video Editing
 
-**A general-purpose professional video editing engine that knows what kind
-of video it is editing.**
+**A general-purpose professional AI video editing engine that knows what
+kind of video it is editing** — an automated video editor for YouTube
+Shorts, Instagram Reels and TikTok, with auto captions, a caption
+generator, video effects, transitions and colour LUTs, built on FFmpeg
+video editing.
 
 Most editors give you tools. Bantu Editor gives you *judgment*: it carries
 **37 video-type profiles** — music/lyrical, gaming, sports, tech review,
@@ -13,6 +16,39 @@ captions (style, placement, timing — or none), how the hook works, which
 transitions fit, pacing, colour grade stance, SFX policy, audio targets,
 export shape, a QA checklist, and which steps are **forbidden** for that
 type.
+
+## Showcase — what this video editor actually makes
+
+Real frames from real Bantu Editor renders (not mockups):
+
+![AI video editor hook overlay and vertical Shorts/Reels reframe example](assets/showcase-hook-vertical.svg)
+
+*Hook overlay in the top safe area + vertical reframe for Shorts/Reels —
+gameplay colours untouched, no decoration for its own sake.*
+
+![Before and after automated video editing comparison](assets/showcase-before-after.svg)
+
+*Before / after: the same moment, professionally reframed with a hook.*
+
+![Auto captions caption generator styles karaoke pop boxed neon](assets/showcase-captions.svg)
+
+*Auto captions: word-timed caption styles (karaoke, pop, boxed, neon —
+10 styles in total) burned in with FFmpeg.*
+
+![Video effects colour LUTs warm cold film black and white](assets/showcase-luts.svg)
+
+*Colour LUTs for video editing: warm, cold, film and black-and-white
+(8 LUTs included), applied only when the video type earns a grade.*
+
+![Lyrical music video editor anime emotions style captions](assets/showcase-lyrical.svg)
+
+*Lyrical / music video profile: big word-synced captions behind the
+characters, hero word highlighted.*
+
+![37 video type profiles for automated video editing](assets/showcase-types.svg)
+
+*37 video-type profiles — from gaming, sports and tech review to
+wedding, documentary and ASMR.*
 
 ## The philosophy: restraint, not tool-stuffing
 
@@ -33,7 +69,7 @@ intensity — or not using it at all. So Bantu Editor's defaults are
 - If the video type can't be detected with confidence, the tool **refuses
   to guess** and asks you to pass `--type`.
 
-## Quickstart
+## Install & quickstart (FFmpeg video editing CLI)
 
 Requirements: **Python 3.10+** and **ffmpeg** on your PATH. This is a
 command-line engine, not a double-click app. Optional features use extra
@@ -82,6 +118,7 @@ Input is never modified; output is written atomically, with
 | `music.py` | Optional music generation hooks + local fallback |
 | `templates.json` | 280 caption/scene templates |
 | `luts/` | 8 colour LUTs (.cube) |
+| `assets/` | Showcase images from real renders (used in this README) |
 | `example.timeline.json` | Generic example timeline for `engine.py` |
 | `PRO-EDITING-AGENT.md` | The editing workflow: analyze → plan → justify → frame-check |
 
@@ -106,6 +143,42 @@ environment variables, with relative fallbacks:
   reported, never faked.
 - Profiles are recipes and guardrails. A human (or agent) still watches
   the video and writes the edit plan — see `PRO-EDITING-AGENT.md`.
+
+## FAQ — AI video editor, auto captions & Shorts/Reels editing
+
+**What is Bantu Editor?**
+An open, command-line AI video editor for automated video editing: it
+edits Shorts, Reels and TikTok-style vertical video (and other shapes)
+with hooks, captions, effects, transitions and LUTs — guided by 37
+video-type profiles instead of one generic preset.
+
+**Can it generate auto captions for my video?**
+Yes. `captions.py` is a word-timed caption generator with 10 styles
+(karaoke, pop, bold, boxed, neon, TikTok-style and more), from a words
+JSON or optional transcription. Captions are only added when real
+timings exist — never invented.
+
+**Is this a video editor for YouTube Shorts and Instagram Reels?**
+Yes — vertical 1080×1920 Shorts/Reels editing is a first-class shape,
+including hook overlays in the top safe area and blur-fill reframes.
+Other types (tutorial, podcast, wedding, documentary…) keep their own
+aspect and pacing rules.
+
+**What video effects and transitions are included?**
+Hook pills, keyframe text, freeze-zoom, beat effects, tracking/stabilize
+helpers, FFmpeg xfade transition presets, and 8 colour LUTs — each
+opt-in with a written reason, and forbidden where the type profile says
+so (for example, no hook pills on news, no loudnorm crushing ASMR).
+
+**How is this different from a normal FFmpeg script?**
+FFmpeg is the engine; Bantu Editor is the judgment layer on top: type
+detection, per-type editing recipes, restraint defaults, forbidden
+steps, and a used/skipped report for every run.
+
+**Can my AI agent use this repo to edit videos for me?**
+Yes — point your agent at this repo and `PRO-EDITING-AGENT.md`. It
+documents the analyze → plan → justify → frame-check workflow so an
+agent edits like a professional instead of stuffing tools in.
 
 ## License
 
