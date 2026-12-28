@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+pro-test/
+pro-test-real/
+captions-test/
+effects-test/
+xfade-test/
+sfx-test/
+*.mp4
+*.mov
+*.jpg
+*.png
+*.wav
+*.mp3
+*-Scenes.csv

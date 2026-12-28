@@ -1,0 +1,114 @@
+# Bantu Editor
+
+**A general-purpose professional video editing engine that knows what kind
+of video it is editing.**
+
+Most editors give you tools. Bantu Editor gives you *judgment*: it carries
+**37 video-type profiles** — music/lyrical, gaming, sports, tech review,
+tutorial, vlog, podcast, news, comedy, fitness, cooking, travel,
+education, business, wedding, documentary, kids, dance, fashion,
+automotive, finance, short film, ASMR, livestream clips, compilations and
+more. Each profile knows how that type of video should be edited: which
+captions (style, placement, timing — or none), how the hook works, which
+transitions fit, pacing, colour grade stance, SFX policy, audio targets,
+export shape, a QA checklist, and which steps are **forbidden** for that
+type.
+
+## The philosophy: restraint, not tool-stuffing
+
+Professional editing is the right tool, at the right moment, at the right
+intensity — or not using it at all. So Bantu Editor's defaults are
+**restraint defaults**:
+
+- **No automatic LUT, beat-flash, hook, SFX or captions — ever.** Each is
+  opt-in, and each opt-in carries a written `--reason` ("step = timestamp
+  + why this moment earns it") that lands in the report.
+- A step **forbidden by the type profile is skipped with a reason** even
+  if you pass its flag (news/documentary forbid hook pills and added SFX;
+  ASMR forbids loudnorm so quiet dynamics survive; kids' video forbids
+  beat-flash; gaming clips keep true game colours).
+- Every run writes a **report**: type + detection evidence, every tool
+  **used** with its reason, every tool **skipped** with its reason, plus QA
+  frames. Silent skipping is not allowed; a failed step exits non-zero.
+- If the video type can't be detected with confidence, the tool **refuses
+  to guess** and asks you to pass `--type`.
+
+## Quickstart
+
+Requirements: **Python 3.10+** and **ffmpeg** on your PATH. This is a
+command-line engine, not a double-click app. Optional features use extra
+packages (see `requirements.txt`) and optional external tools; the core
+pipeline degrades honestly and tells you what is missing.
+
+```bash
+git clone https://github.com/aalianbutt12-lab/bantu-editor.git
+cd bantu-editor
+python3 pro_edit.py --list-types          # all 37 type profiles + recipes
+python3 pro_edit.py in.mp4 --out out.mp4 --type general --dry-run
+python3 pro_edit.py in.mp4 --out out.mp4 --type tutorial \
+    --hook "The step everyone skips" \
+    --reason "hook=0-3s: the skipped step is the whole point of the video"
+```
+
+More examples:
+
+```bash
+# Gaming clip: true colours, hook from the actual moment, no decoration
+python3 pro_edit.py clip.mp4 --out clip-pro.mp4 --type gaming \
+    --hook "He had no parachute" --reason "hook=0-3s: the fall starts here"
+
+# Talking video with real word timings for karaoke captions
+python3 pro_edit.py talk.mp4 --out talk-pro.mp4 --type talking \
+    --words words.json --reason "captions: verified transcript timings"
+
+# Music / lyrical (locked emotions style profile)
+python3 pro_edit.py reel.mp4 --out reel-pro.mp4 --type lyrical
+```
+
+Input is never modified; output is written atomically, with
+`<out>.pro-report.md/.json` and QA frames in `<out>-frames/` next to it.
+
+## What's inside
+
+| File | What it does |
+|---|---|
+| `pro_edit.py` | The professional pass: 37 type profiles, detection, restraint defaults, used/skipped report |
+| `engine.py` | Timeline-JSON renderer (templates, scenes, captions, SFX cues) |
+| `captions.py` | Animated captions (10 styles) from word timings |
+| `effects.py` | Hooks, keyframe text, freeze-zoom, beat effects, LUTs |
+| `transitions.py` | FFmpeg xfade transition presets |
+| `toolbox.py` | Optional helpers: stem separation, silence cut, scene cuts |
+| `openverse_sfx.py` | CC0 sound effects from Openverse (cache-first) |
+| `music.py` | Optional music generation hooks + local fallback |
+| `templates.json` | 280 caption/scene templates |
+| `luts/` | 8 colour LUTs (.cube) |
+| `example.timeline.json` | Generic example timeline for `engine.py` |
+| `PRO-EDITING-AGENT.md` | The editing workflow: analyze → plan → justify → frame-check |
+
+## Configuration
+
+No machine-specific paths are baked in. Optional locations are set by
+environment variables, with relative fallbacks:
+
+- `BANTU_FONTS` — font directory (else `./fonts`, `../fonts`, system fonts)
+- `BANTU_EDITOR_PYTHON` — Python for optional tool venvs (else `../venv`)
+- `BANTU_SFX_LIBRARY`, `EARSHOT_BIN` — SFX cache / optional earshot CLI
+- `BANTU_EDITOR_TOOLS`, `BANTU_MUSIC_TOOLS`, `BANTU_MODELS_DIR` — optional
+  external tools and models
+
+## Honest limitations
+
+- It is a **CLI engine**, not a GUI or double-click app (yet).
+- Type detection uses input/filename evidence, not content recognition —
+  pass `--type` when in doubt; the tool refuses low-confidence guesses.
+- Some features need optional packages/tools (background removal,
+  transcription, stem separation, music generation); missing pieces are
+  reported, never faked.
+- Profiles are recipes and guardrails. A human (or agent) still watches
+  the video and writes the edit plan — see `PRO-EDITING-AGENT.md`.
+
+## License
+
+No open-source license is granted at this time — all rights reserved by
+the author. You may view the code; reuse requires permission. (A license
+choice may be announced in a future release.)

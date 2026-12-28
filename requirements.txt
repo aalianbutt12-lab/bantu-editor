@@ -1,0 +1,9 @@
+# Bantu Editor — optional Python packages.
+# Core pipeline (pro_edit.py) needs only Python 3.10+ stdlib + ffmpeg.
+# Install what you use:
+Pillow          # effects.py / engine.py text rendering
+rembg           # engine.py background removal (optional)
+faster-whisper  # transcription for captions (optional)
+kokoro-onnx     # music.py local voice fallback (optional)
+soundfile       # music.py local fallback (optional)
+numpy           # music.py local fallback (optional)
