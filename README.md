@@ -19,36 +19,39 @@ type.
 
 ## Showcase — what this video editor actually makes
 
-Real frames from real Bantu Editor renders (not mockups):
+Real Bantu Editor renders across video types (not mockups) — podcast,
+cooking, travel, fitness, product and coffee edits, each with the hook,
+word-timed auto captions and colour grade its type profile calls for:
 
-![AI video editor hook overlay and vertical Shorts/Reels reframe example](assets/showcase-hook-vertical.svg)
+![AI video editor showcase podcast cooking travel fitness product coffee Shorts Reels edits](assets/showcase-grid.svg)
 
-*Hook overlay in the top safe area + vertical reframe for Shorts/Reels —
-gameplay colours untouched, no decoration for its own sake.*
+*One editor, many video types: hook overlay in the top safe area,
+word-timed captions, vertical 9:16 reframe for Shorts/Reels/TikTok, and
+LUT grades (warm, teal-orange, film, vintage — 8 included) only where
+the type earns one.*
 
-![Before and after automated video editing comparison](assets/showcase-before-after.svg)
+### Moving demos
 
-*Before / after: the same moment, professionally reframed with a hook.*
+Word-by-word caption motion (podcast / talking-head profile):
 
-![Auto captions caption generator styles karaoke pop boxed neon](assets/showcase-captions.svg)
+![Auto captions word by word caption motion demo](assets/showcase-caption-motion.svg)
 
-*Auto captions: word-timed caption styles (karaoke, pop, boxed, neon —
-10 styles in total) burned in with FFmpeg.*
+Before / after: raw travel footage wipes into the finished edit
+(hook + captions + teal-orange grade):
 
-![Video effects colour LUTs warm cold film black and white](assets/showcase-luts.svg)
+![Before and after automated video editing travel demo](assets/showcase-before-after.svg)
 
-*Colour LUTs for video editing: warm, cold, film and black-and-white
-(8 LUTs included), applied only when the video type earns a grade.*
+Lyrical / music video profile — big word-synced captions behind the
+characters, hero word highlighted:
 
-![Lyrical music video editor anime emotions style captions](assets/showcase-lyrical.svg)
+![Lyrical music video editor anime emotions style captions demo](assets/showcase-lyrical.svg)
 
-*Lyrical / music video profile: big word-synced captions behind the
-characters, hero word highlighted.*
+MP4 versions of the demos are in `assets/` in the download zip
+(`demo-caption-motion.mp4`, `demo-before-after.mp4`).
 
-![37 video type profiles for automated video editing](assets/showcase-types.svg)
-
-*37 video-type profiles — from gaming, sports and tech review to
-wedding, documentary and ASMR.*
+37 video-type profiles in total — from music, sports and tech review to
+wedding, documentary and ASMR. Showcase photos: Wikimedia Commons
+(CC BY / CC BY-SA / public domain), edited with Bantu Editor.
 
 ## The philosophy: restraint, not tool-stuffing
 
