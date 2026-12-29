@@ -14,6 +14,22 @@ Run with the venv python (rembg lives there, system python3 lacks it):
 Features: scene band + header, word-synced captions (big/note/sub), rembg cutouts,
 slow zoom/pan, transitions, auto-fit captions inside frame, voice 100% /
 music = timeline "music_volume" (locked lyrical default 0.2 = 20%).
+
+Template layouts (template "layout", or timeline top-level "layout" override):
+  band-center  DEFAULT / locked lyrical style: scene band centred between
+               black bars, header above the band, hook in the top bar.
+               Timelines/templates without a layout render exactly this.
+  band-top     scene band flush with the top edge; header + hook move into
+               the black area below the band. Captions stay in the band.
+  full-frame   scene fills the whole 720x1280 frame (cover crop, no black
+               bars); header/hook over a dark top scrim, big captions in
+               the upper-middle, note centred lower, sub above the bottom
+               safe area. Big words still sit behind the rembg cutout.
+  split        scene panel on top half, caption panel below it: header and
+               big/note/sub captions live in the lower black panel, hook
+               overlays the scene. No rembg cutout (words are not under
+               the scene, so behind-character does not apply).
+Unknown layout names warn and fall back to band-center.
 """
 import argparse, json, math, os, subprocess, sys
 try:
@@ -40,6 +56,38 @@ def need_font(filename):
     return p
 W,H,FPS=720,1280,30
 BAND_Y,BAND_H=356,487
+# Layout geometry on the 720x1280 canvas. band-center values are the locked
+# lyrical style and must not drift: scene (0,356,720,487), header y=318,
+# hook y=175, big captions from y=380 capped at 415px tall, note centred in
+# the band, sub 30px above the band's bottom edge.
+#   scene=(x,y,w,h)  header_y/hook_y = sprite centres  big_y0/big_max_h =
+#   big-caption block top + height cap  note_cy/sub_y = centres
+#   scrim = dark gradient top/bottom for text over a full-bleed scene
+#   cutout = rembg behind-character paste applies (split: words are in the
+#   lower panel, not under the scene, so no cutout is computed or pasted)
+LAYOUTS={
+ "band-center":dict(scene=(0,BAND_Y,W,BAND_H),header_y=318,hook_y=175,
+   big_y0=BAND_Y+24,big_max_h=415,note_cy=BAND_Y+BAND_H/2,
+   sub_y=BAND_Y+BAND_H-30,scrim=False,cutout=True),
+ "band-top":dict(scene=(0,0,W,BAND_H),header_y=565,hook_y=665,
+   big_y0=44,big_max_h=395,note_cy=BAND_H/2,
+   sub_y=BAND_H-30,scrim=False,cutout=True),
+ "full-frame":dict(scene=(0,0,W,H),header_y=92,hook_y=178,
+   big_y0=300,big_max_h=600,note_cy=800,
+   sub_y=1130,scrim=True,cutout=True),
+ "split":dict(scene=(0,0,W,620),header_y=692,hook_y=84,
+   big_y0=745,big_max_h=440,note_cy=960,
+   sub_y=1175,scrim=False,cutout=False),
+}
+def resolve_layout(tl,tpl):
+    """Timeline top-level "layout" wins over the template's; default is the
+    locked band-center. Unknown names warn and fall back to band-center."""
+    name=tl.get("layout") or tpl.get("layout") or "band-center"
+    if name not in LAYOUTS:
+        print(f"WARNING: unknown template layout {name!r} — "
+              "rendering locked band-center layout",file=sys.stderr)
+        name="band-center"
+    return name
 DELAY=0.12
 HOOKS=["Song ❌ Emotions ✅","Wait for the last line 💔","Ye line dil ko lagegi","Headphones laga lo 🎧"]
 TRANSITIONS=["fade","slide","zoom","blur","wipe","circle","pixelize","dissolve"]
@@ -75,14 +123,20 @@ random.seed(7)
 PARTICLES=[(random.random(),random.random(),random.uniform(0.5,1.5),random.uniform(1,3)) for _ in range(60)]
 
 def smooth(u): u=max(0.0,min(1.0,u)); return u*u*(3-2*u)
-def band_crop(img,u):
+def scene_crop(img,u,w,h):
+    """Cover-crop the scene to a w x h panel with the slow zoom/pan.
+    band_crop (720x487) is the locked band-center case of this."""
     zoom=1.0+0.07*u
-    cw=max(1,int(img.width/zoom)); ch=int(cw*BAND_H/W)
+    cw=max(1,int(img.width/zoom)); ch=int(cw*h/w)
     if ch>img.height:  # tall/narrow scene: fit by height instead of padding black
-        ch=img.height; cw=max(1,int(ch*W/BAND_H))
+        ch=img.height; cw=max(1,int(ch*w/h))
+    if cw>img.width:  # very wide panel / narrow scene: fit by width
+        cw=img.width; ch=max(1,int(cw*h/w))
     x0=int((img.width-cw)*(0.3+0.4*u)); y0=max(0,(img.height-ch)//2)
-    x0=max(0,min(x0,img.width-cw))
-    return img.crop((x0,y0,x0+cw,y0+ch)).resize((W,BAND_H),Image.LANCZOS)
+    x0=max(0,min(x0,img.width-cw)); y0=max(0,min(y0,img.height-ch))
+    return img.crop((x0,y0,x0+cw,y0+ch)).resize((w,h),Image.LANCZOS)
+def band_crop(img,u):
+    return scene_crop(img,u,W,BAND_H)
 def sprite(text,font_file,size,color,maxw=620):
     f=ImageFont.truetype(font_file,size)
     tmp=Image.new("RGBA",(1800,520),(0,0,0,0))
@@ -186,7 +240,7 @@ def main(argv=None):
         tpl=load_template(tl)
         print(f"OK: {a.timeline} duration={tl['duration']}s lines={len(tl['lines'])} "
               f"music_volume={tl['music_volume']} hero_words={tl['hero_words']} "
-              f"template={tpl.get('id','(defaults)')}")
+              f"template={tpl.get('id','(defaults)')} layout={resolve_layout(tl,tpl)}")
         return
     if not (a.vocals and a.instrumental and a.out):
         ap.error("render needs: timeline.json vocals.wav instrumental.wav out.mp4 "
@@ -194,8 +248,13 @@ def main(argv=None):
     vocals,instr,out=a.vocals,a.instrumental,a.out
     for label,p in (("vocals",vocals),("instrumental",instr)):
         if not os.path.exists(p): fail(f"{label} file not found: {p}")
+    TPL=load_template(tl)
+    LAYOUT=resolve_layout(tl,TPL); GEO=LAYOUTS[LAYOUT]
+    SX,SY,SW,SH=GEO["scene"]
     remove=None
-    if not a.no_rembg and any(ln["caption"]=="big" for ln in tl["lines"]):
+    # split puts captions in the lower panel, not under the scene, so the
+    # behind-character cutout does not apply and rembg is not required.
+    if not a.no_rembg and GEO["cutout"] and any(ln["caption"]=="big" for ln in tl["lines"]):
         try:
             from rembg import remove
         except ImportError:
@@ -203,7 +262,6 @@ def main(argv=None):
                  "  Run: python3 engine.py ...\n"
                  "  Or add --no-rembg to render without cutouts.")
     HERO=set(tl["hero_words"]); DUR=tl["duration"]; HEAD=header()
-    TPL=load_template(tl)
     _font_name=TPL.get("font","Anton")
     if _font_name not in FONT_FILES:
         print(f"WARNING: unknown template font {_font_name!r} — using Anton",file=sys.stderr)
@@ -217,16 +275,27 @@ def main(argv=None):
     if _tr and _tr not in TRANSITIONS:
         print(f"WARNING: unknown transition {_tr!r} — rotating defaults",file=sys.stderr)
     TPL_TRANSITIONS=([_tr]+[t for t in TRANSITIONS if t!=_tr]) if _tr in TRANSITIONS else TRANSITIONS
-    if TPL.get("layout") and TPL["layout"]!="band-center":
-        print(f"WARNING: template layout {TPL['layout']!r} is not implemented yet — "
-              "rendering locked band-center layout",file=sys.stderr)
     _hook="".join(c for c in (TPL.get("hook") or tl.get("hook") or "") if ord(c)<0x2500).strip()
     HOOK=sprite(_hook,POPPINS,36,(245,245,245),maxw=640) if _hook else None
-    if TPL: print("template",TPL.get("id"),TPL_ANIM,_tr,_hook,flush=True)
+    if TPL: print("template",TPL.get("id"),LAYOUT,TPL_ANIM,_tr,_hook,flush=True)
+    # full-frame only: dark gradient scrim so header/hook/sub stay readable
+    # over a bright scene (top 320px fading out, bottom 340px fading in).
+    SCRIM=None
+    if GEO["scrim"]:
+        SCRIM=Image.new("RGBA",(W,H),(0,0,0,0)); sd=ImageDraw.Draw(SCRIM)
+        for y in range(320): sd.line([(0,y),(W,y)],fill=(0,0,0,int(150*(1-y/320))))
+        for y in range(340): sd.line([(0,H-340+y),(W,H-340+y)],fill=(0,0,0,int(130*y/340)))
     DATA=[]
     for ln in tl["lines"]:
         img=Image.open(os.path.join(os.path.expanduser(str(tl["scenes_dir"])),ln["scene"])).convert("RGB")
-        cut=remove(band_crop(img,0.5)) if (ln["caption"]=="big" and remove) else None
+        # full-frame: cut out the full source scene so frame() can apply the
+        # same moving cover-crop to the cutout — a static panel cutout ghosts
+        # against the panning full-frame scene. Band layouts keep the locked
+        # static band cutout exactly as before.
+        if ln["caption"]=="big" and remove:
+            cut=remove(img) if LAYOUT=="full-frame" else remove(scene_crop(img,0.5,SW,SH))
+        else:
+            cut=None
         DATA.append((ln["start"],ln["end"],img,cut,ln["caption"],
                      [(str(w),float(t)) for w,t in ln["words"]]))
         print(ln["caption"],ln["words"][0][0],flush=True)
@@ -246,10 +315,10 @@ def main(argv=None):
             row.append((sp,t,hero)); row_w+=sp.width+24
         if row: rows.append(row)
         total_h=sum(max(sp.height for sp,_,_ in r)+14 for r in rows)
-        if total_h>415:
-            k=415/total_h
+        if total_h>GEO["big_max_h"]:
+            k=GEO["big_max_h"]/total_h
             rows=[[(sp.resize((max(1,int(sp.width*k)),max(1,int(sp.height*k))),Image.LANCZOS),t,hero) for sp,t,hero in r] for r in rows]
-        placed=[]; y=BAND_Y+24
+        placed=[]; y=GEO["big_y0"]
         for r in rows:
             total=sum(sp.width for sp,_,_ in r)+24*(len(r)-1)
             rh=max(sp.height for sp,_,_ in r); x=(W-total)/2
@@ -294,37 +363,40 @@ def main(argv=None):
         st,en,img,cut,kind,words=DATA[idx]
         u=max(0.0,min(1.0,(t-st)/(en-st)))
         fade=smooth((t-(st-0.45))/0.45)*smooth((en-t)/0.45)
-        band=band_crop(img,u)
+        band=scene_crop(img,u,SW,SH)
         if kind=="note": band=band.filter(ImageFilter.GaussianBlur(3))
         band=band.point(lambda v:int(v*(0.15+0.85*fade)))
-        # transition from previous scene
+        # transition from previous scene (same panel geometry every layout)
         if idx>0 and t<st+0.45:
             pst,pen,pimg,pcut,pkind,pwords=DATA[idx-1]
-            pband=band_crop(pimg,1.0)
+            pband=scene_crop(pimg,1.0,SW,SH)
             u2=smooth((t-(st-0.45))/0.9)
             tr=TPL_TRANSITIONS[idx%len(TPL_TRANSITIONS)]
             if tr=="slide":
-                off=int(W*u2); comp=pband.copy(); comp.paste(band,(off-W,0)); band=comp
+                off=int(SW*u2); comp=pband.copy(); comp.paste(band,(off-SW,0)); band=comp
             elif tr=="wipe":
-                comp=pband.copy(); comp.paste(band.crop((0,0,int(W*u2),BAND_H)),(0,0)); band=comp
+                comp=pband.copy(); comp.paste(band.crop((0,0,int(SW*u2),SH)),(0,0)); band=comp
             elif tr=="zoom":
-                z=1.0+0.25*(1-u2); zb=band.resize((int(W*z),int(BAND_H*z)),Image.LANCZOS)
-                x0=(zb.width-W)//2; y0=(zb.height-BAND_H)//2
-                band=Image.blend(pband,zb.crop((x0,y0,x0+W,y0+BAND_H)),u2)
+                z=1.0+0.25*(1-u2); zb=band.resize((int(SW*z),int(SH*z)),Image.LANCZOS)
+                x0=(zb.width-SW)//2; y0=(zb.height-SH)//2
+                band=Image.blend(pband,zb.crop((x0,y0,x0+SW,y0+SH)),u2)
             elif tr=="blur":
                 band=Image.blend(pband.filter(ImageFilter.GaussianBlur(8*(1-u2))),band,u2)
             elif tr=="circle":
-                mask=Image.new("L",(W,BAND_H),0); md=ImageDraw.Draw(mask)
-                r=int(u2*max(W,BAND_H)*0.75)
-                md.ellipse([W/2-r,BAND_H/2-r,W/2+r,BAND_H/2+r],fill=255)
+                mask=Image.new("L",(SW,SH),0); md=ImageDraw.Draw(mask)
+                r=int(u2*max(SW,SH)*0.75)
+                md.ellipse([SW/2-r,SH/2-r,SW/2+r,SH/2+r],fill=255)
                 band=Image.composite(band,pband,mask)
             elif tr=="pixelize":
                 k=max(2,int(48*(1-u2))+2)  # big blocks -> sharp
-                small=band.resize((max(1,W//k),max(1,BAND_H//k)),Image.BILINEAR)
-                band=Image.blend(pband,small.resize((W,BAND_H),Image.NEAREST),u2)
+                small=band.resize((max(1,SW//k),max(1,SH//k)),Image.BILINEAR)
+                band=Image.blend(pband,small.resize((SW,SH),Image.NEAREST),u2)
             else:  # fade / dissolve
                 band=Image.blend(pband,band,u2)
-        f.paste(band,(0,BAND_Y))
+        f.paste(band,(SX,SY))
+        if SCRIM is not None: f.alpha_composite(SCRIM)
+        if LAYOUT=="split":  # divider between scene panel and caption panel
+            ImageDraw.Draw(f).line([(0,SH),(W,SH)],fill=(245,245,245,255),width=3)
         if kind=="big":
             for sp,cx,cy,wt,hero in SPR[idx]:
                 p=smooth((t-wt-DELAY)/0.35)
@@ -338,28 +410,36 @@ def main(argv=None):
                 if TPL_ANIM=="glow" and al>0:
                     paste(f,sp.filter(ImageFilter.GaussianBlur(9)),cx,cy,al*0.85,scale=1.04)
                 paste(f,sp,cx,cy+yoff,al,scale=sc)
-            if cut is not None:  # --no-rembg: words stay on scene
-                c=cut.copy(); a=c.split()[3].point(lambda v:int(v*fade)); c.putalpha(a)
-                f.paste(c,(0,BAND_Y),c)
+            if cut is not None:  # --no-rembg / split: words stay on scene/panel
+                c=scene_crop(cut,u,SW,SH) if LAYOUT=="full-frame" else cut.copy()
+                a=c.split()[3].point(lambda v:int(v*fade)); c.putalpha(a)
+                f.paste(c,(SX,SY),c)
         elif kind=="note":
             al=smooth((t-st-DELAY)/0.4)*smooth((en-t)/0.4)
-            paste(f,SPR[idx],W/2,BAND_Y+BAND_H/2+int(24*(1-al)),al,scale=0.92+0.08*al)
+            paste(f,SPR[idx],W/2,GEO["note_cy"]+int(24*(1-al)),al,scale=0.92+0.08*al)
         else:
             items=SPR[idx]; total=sum(sp.width for sp,_ in items)+14*(len(items)-1)
             k=min(1.0,660/total) if total else 1.0  # shrink long sub lines, never off-screen
             x=(W-total*k)/2
             for sp,wt in items:
                 al=smooth((t-wt-DELAY)/0.3)*smooth((en-t)/0.4)
-                paste(f,sp,x+sp.width*k/2,BAND_Y+BAND_H-30,al,scale=k); x+=(sp.width+14)*k
-        # v2 golden particles drifting in band
+                paste(f,sp,x+sp.width*k/2,GEO["sub_y"],al,scale=k); x+=(sp.width+14)*k
+        # v2 golden particles drifting in the scene panel
         pd=ImageDraw.Draw(f)
         for px,py,sp,r in PARTICLES:
-            x=(px*W + t*12*sp)%W; y=BAND_Y+((py*BAND_H - t*18*sp)%BAND_H)
+            x=SX+(px*SW + t*12*sp)%SW; y=SY+((py*SH - t*18*sp)%SH)
             a=int(90+70*abs(((t*sp+px)%1)-0.5)*2)
             pd.ellipse([x-r,y-r,x+r,y+r],fill=(255,205,120,a))
-        paste(f,HEAD,W/2,318,1.0)
-        if HOOK is not None and t<3.4:  # opening hook, top black bar, first ~3s only
-            paste(f,HOOK,W/2,175,smooth(t/0.35)*smooth((3.4-t)/0.45))
+        paste(f,HEAD,W/2,GEO["header_y"],1.0)
+        if HOOK is not None and t<3.4:  # opening hook, first ~3s only
+            hal=smooth(t/0.35)*smooth((3.4-t)/0.45)
+            if LAYOUT=="split":  # hook sits on the scene: dark pill behind it
+                pw,ph=HOOK.width+44,HOOK.height+26
+                pill=Image.new("RGBA",(pw,ph),(0,0,0,0))
+                ImageDraw.Draw(pill).rounded_rectangle([0,0,pw-1,ph-1],ph//2,
+                    fill=(0,0,0,int(165*hal)))
+                f.alpha_composite(pill,(int(W/2-pw/2),int(GEO["hook_y"]-ph/2)))
+            paste(f,HOOK,W/2,GEO["hook_y"],hal)
         return f
     root,ext=os.path.splitext(out)
     silent=root+"-silent"+(ext or ".mp4")  # out without .mp4 must not equal silent

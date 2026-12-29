@@ -36,6 +36,37 @@ Mandatory order of work for every video:
    reasons, tools skipped with reasons, output specs. Part of "video
    ready", not extra.
 
+## The closed loop, with commands (mandatory)
+
+Never edit blind, never stuff effects. Every video, every time:
+
+1. **ANALYZE** — `python3 analyze.py in.mp4 --frames frames/ --transcribe`
+   Probe, scene cuts, silences, volume, keyframes, word-timed transcript
+   with low-confidence words flagged. **Look at the frames.** If you have
+   not seen the video, you do not know what to edit.
+2. **PLAN** — write `EDIT-PLAN.md`: what the moment is, and every tool
+   justified by a concrete timestamp in THIS video — or deliberately not
+   used, with reason. Caption style comes from the type profile + moment
+   (80 styles in `captions.py --list-styles`; fun styles only where the
+   type and moment earn them — never on news/documentary/ASMR/kids).
+3. **VALIDATE** — `python3 pro_edit.py in.mp4 --out out.mp4 --type <type>
+   --dry-run` with the planned opt-ins. Profile-forbidden steps return
+   skipped-with-reason; fix the plan, do not force past the profile
+   without `--force` + a written `--reason`. Timeline JSON:
+   `python3 engine.py --validate timeline.json`.
+4. **RENDER** — same command without `--dry-run`, only justified opt-ins,
+   each carrying `--reason "step=timestamp + why"`.
+5. **REPORT + FRAME-CHECK** — read `<out>.pro-report.md/.json` (used vs
+   skipped with reasons, NO JUSTIFICATION GIVEN flags), view QA frames
+   against the plan at the same timestamps, check audio levels
+   (never mute, never clipping), remove anything that covers the
+   subject or does not visibly improve the video. Then deliver with the
+   used/skipped summary — silent skipping is failure.
+
+Error recovery: missing file / bad timestamps / unknown type or style /
+missing optional dependency are reported plainly by the tools — fix the
+input and re-run the loop from VALIDATE, never guess around an error.
+
 ## The tool knows the type
 
 `pro_edit.py` carries **37 data-driven type profiles** (recipe +
@@ -81,7 +112,7 @@ opt-in from the edit plan.
 - Grade mood-matched only if footage flat, low intensity. SFX rare, on
   drops only. Song mix preserved.
 
-### GTA / gaming (`--type gta`)
+### Gaming clips (`--type gaming`)
 - Captions: **bold lower-third only from real streamer-speech
   transcript**; game dialogue never guessed; clear of game subtitles
   and the circle-face corner.
@@ -147,7 +178,7 @@ into a familiar 2-3 types because those are the ones used before.**
 |---|---|---|---|
 | Hook text | opening moment has a real curiosity/claim line from THIS video | generic "wait for..." filler; moment already speaks | first ~3s, top safe area, never over face/subject/product |
 | Captions | real speech/lyrics with verified timings | guessed transcript; over face/subject; bottom karaoke on lyrical | style+placement from type profile; check words on frames |
-| LUT / grade | footage flat, dull, or scenes mismatch | locked lyrical look; GTA game colours; skin would shift | low intensity (≤0.35 default), before/after compared |
+| LUT / grade | footage flat, dull, or scenes mismatch | locked lyrical look; true game colours; skin would shift | low intensity (≤0.35 default), before/after compared |
 | Transitions | real scene change / intro join, mood-matched | every cut; flash spam | crossfade/dissolve default; flash/zoom only on impact |
 | SFX | real transition/emphasis/reveal moment | random pop/whoosh decoration; over vocals | ≤ -14 dB under voice, timestamped in plan |
 | Beat flash/shake | genuinely music-driven drop/moment (dance/fitness/compilation) | news, documentary, kids, ASMR, talking, story, lyrical, gaming; as decoration | rare, mild; profile-forbidden in most types |
@@ -158,7 +189,7 @@ into a familiar 2-3 types because those are the ones used before.**
 | Stabilize | visibly shaky footage | stable footage (adds warp) | problem-driven only |
 | Reframe | landscape→9:16 where subject tracking helps | action spans full width (use pad/blur layout instead) | subject stays in frame, checked |
 | Track/mask/chroma | subject-specific problem/effect in plan | decoration without purpose | agent runs directly, notes in report |
-| Music-gen | agent's explicit choice for general | GTA (YouTube library 5% only), lyrical (song itself) | never auto-added |
+| Music-gen | agent's explicit choice for general | gaming clips (platform library music only), lyrical (song itself) | never auto-added |
 
 ## Hard limits (never violate in the pro pass)
 

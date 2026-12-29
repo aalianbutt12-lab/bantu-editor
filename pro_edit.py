@@ -963,7 +963,7 @@ def main(argv=None):
     # captions / hook
     ap.add_argument("--words", help="words.json [{word,start,end}] for captions")
     ap.add_argument("--caption-style",
-                    help="captions.py style (default: general=karaoke, gta=bold); "
+                    help="captions.py style (default: general=karaoke, gaming=bold); "
                          "captions run ONLY with --words or --transcribe")
     ap.add_argument("--transcribe", action="store_true",
                     help="opt-in: transcribe audio for captions (faster-whisper, "
